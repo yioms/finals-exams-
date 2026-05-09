@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudyQuiz — STS, PT101, CC103 & ROTC Reviewer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3e;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --sts-color: #00c896;
+    --rotc-color: #f7c948;
+    --correct: #22c55e;
+    --wrong: #ef4444;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+  #app { position: relative; z-index: 1; }
+
+  header {
+    padding: 28px 32px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .logo-mark {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, #00c896, #f7c948);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .logo-text { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 20px; letter-spacing: -0.5px; }
+  .logo-sub { font-size: 12px; color: var(--muted); margin-left: 2px; }
+  .header-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .pill {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 99px; padding: 4px 12px;
+    font-size: 12px; color: var(--muted);
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  #home { padding: 48px 32px; max-width: 900px; margin: 0 auto; }
+  .home-title {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: clamp(32px, 5vw, 52px); line-height: 1.1;
+    letter-spacing: -2px; margin-bottom: 12px;
+  }
+  .home-title span {
+    background: linear-gradient(90deg, #00c896, #f7c948);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .home-sub { color: var(--muted); font-size: 16px; margin-bottom: 48px; max-width: 520px; }
+  .subjects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+  .subject-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px; cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .subject-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--accent-color);
+  }
+  .subject-card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,0.4); border-color: var(--accent-color); }
+  .subject-icon { font-size: 28px; margin-bottom: 12px; }
+  .subject-name { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 17px; margin-bottom: 6px; }
+  .subject-desc { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .subject-stats { display: flex; gap: 16px; }
+  .stat { font-size: 12px; color: var(--muted); }
+  .stat strong { color: var(--text); font-weight: 600; }
+
+  #lesson-select { padding: 40px 32px; max-width: 800px; margin: 0 auto; }
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--muted); font-size: 13px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--card);
+    border-radius: 8px; padding: 7px 14px; margin-bottom: 32px;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .back-btn:hover { color: var(--text); border-color: var(--muted); }
+  .section-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: -1px; margin-bottom: 6px; }
+  .section-sub { color: var(--muted); font-size: 14px; margin-bottom: 32px; }
+  .lessons-list { display: flex; flex-direction: column; gap: 12px; }
+  .lesson-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 22px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+  .lesson-item:hover { border-color: var(--accent); transform: translateX(4px); }
+  .lesson-name { font-weight: 500; font-size: 15px; }
+  .lesson-count { font-size: 12px; color: var(--muted); }
+  .lesson-arrow { color: var(--muted); font-size: 18px; }
+  .lesson-all-btn {
+    background: linear-gradient(135deg, var(--accent-start, #00c896), var(--accent-end, #f7c948));
+    border: none; color: #fff; border-radius: 12px; padding: 18px 22px;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .lesson-all-btn:hover { opacity: 0.9; transform: translateX(4px); }
+
+  #topic-select { padding: 40px 32px; max-width: 800px; margin: 0 auto; }
+  .topics-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+  .topic-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: border-color 0.2s, transform 0.15s; font-size: 14px;
+  }
+  .topic-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .topic-item-all {
+    background: var(--surface); border: 1px dashed var(--border);
+    border-radius: 10px; padding: 14px 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    transition: border-color 0.2s; font-size: 14px; color: var(--muted);
+    grid-column: 1 / -1;
+  }
+  .topic-item-all:hover { border-color: var(--accent); color: var(--text); }
+
+  #quiz { padding: 32px; max-width: 720px; margin: 0 auto; }
+  .quiz-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .quiz-meta { font-size: 12px; color: var(--muted); }
+  .quiz-meta strong { color: var(--text); }
+  .progress-bar-wrap { height: 4px; background: var(--border); border-radius: 99px; margin-bottom: 36px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #00c896, #f7c948); transition: width 0.4s ease; }
+  .question-num { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .question-text { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 20px; line-height: 1.4; letter-spacing: -0.4px; margin-bottom: 28px; }
+  .options-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 28px; }
+  .option-btn {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 20px; cursor: pointer;
+    text-align: left; color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; display: flex; align-items: center; gap: 14px;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--accent); transform: translateX(4px); }
+  .option-btn:disabled { cursor: default; }
+  .option-btn.correct { background: rgba(34,197,94,0.12); border-color: var(--correct); color: #86efac; animation: pop 0.3s ease; }
+  .option-btn.wrong { background: rgba(239,68,68,0.1); border-color: var(--wrong); color: #fca5a5; }
+  .option-letter {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 12px;
+    flex-shrink: 0; transition: background 0.15s, border-color 0.15s;
+  }
+  .option-btn.correct .option-letter { background: var(--correct); border-color: var(--correct); color: #fff; }
+  .option-btn.wrong .option-letter { background: var(--wrong); border-color: var(--wrong); color: #fff; }
+  .feedback-box { display: none; border-radius: 10px; padding: 12px 16px; font-size: 13px; margin-bottom: 20px; line-height: 1.5; }
+  .feedback-box.show { display: block; }
+  .feedback-box.correct { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: #86efac; }
+  .feedback-box.wrong { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+  .next-btn {
+    display: none; width: 100%; padding: 15px;
+    background: linear-gradient(135deg, #00c896, #00a87a);
+    border: none; border-radius: 12px; color: #fff;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px;
+    cursor: pointer; transition: opacity 0.2s, transform 0.1s;
+  }
+  .next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .next-btn.show { display: block; }
+
+  #results { padding: 48px 32px; max-width: 640px; margin: 0 auto; text-align: center; }
+  .results-icon { font-size: 56px; margin-bottom: 20px; }
+  .results-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 38px; letter-spacing: -2px; margin-bottom: 8px; }
+  .results-sub { color: var(--muted); margin-bottom: 36px; }
+  .score-ring {
+    width: 160px; height: 160px; border-radius: 50%;
+    background: conic-gradient(var(--ring-color, #00c896) var(--pct, 0%), var(--border) 0%);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 36px; box-shadow: 0 0 0 4px var(--bg);
+  }
+  .score-inner { width: 120px; height: 120px; border-radius: 50%; background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .score-num { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 36px; line-height: 1; }
+  .score-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .results-stats { display: flex; gap: 16px; justify-content: center; margin-bottom: 36px; }
+  .result-stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 24px; flex: 1; }
+  .result-stat-num { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 24px; }
+  .result-stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .results-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn-primary {
+    background: linear-gradient(135deg, #00c896, #00a87a);
+    border: none; color: #fff; border-radius: 10px; padding: 12px 28px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px;
+    cursor: pointer; transition: opacity 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-secondary {
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 12px 28px;
+    font-family: 'Syne', sans-serif; font-weight: 600; font-size: 14px;
+    cursor: pointer; transition: border-color 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--muted); }
+  .btn-retry-wrong {
+    background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.4);
+    color: #fca5a5; border-radius: 10px; padding: 12px 28px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px;
+    cursor: pointer; transition: background 0.2s, border-color 0.2s;
+  }
+  .btn-retry-wrong:hover { background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.7); }
+  .btn-retry-wrong:disabled { opacity: 0.35; cursor: default; }
+
+  .fitb-wrap { margin-bottom: 24px; }
+  .fitb-input-row { display: flex; gap: 10px; align-items: stretch; }
+  .fitb-input {
+    flex: 1; background: var(--card); border: 2px solid var(--border);
+    border-radius: 12px; padding: 14px 18px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 15px;
+    transition: border-color 0.2s; outline: none;
+  }
+  .fitb-input:focus { border-color: var(--accent, #00c896); }
+  .fitb-input.correct-input { border-color: var(--correct); background: rgba(34,197,94,0.08); color: #86efac; }
+  .fitb-input.wrong-input { border-color: var(--wrong); background: rgba(239,68,68,0.08); color: #fca5a5; }
+  .fitb-input:disabled { opacity: 0.8; cursor: default; }
+  .fitb-submit {
+    background: var(--card); border: 2px solid var(--border);
+    border-radius: 12px; padding: 14px 20px; cursor: pointer;
+    color: var(--text); font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 13px; white-space: nowrap; transition: border-color 0.2s, background 0.2s;
+  }
+  .fitb-submit:hover:not(:disabled) { border-color: var(--accent, #00c896); background: var(--surface); }
+  .fitb-submit:disabled { opacity: 0.5; cursor: default; }
+  .fitb-hint { margin-top: 10px; font-size: 12px; color: var(--muted); padding: 8px 12px; background: var(--surface); border-radius: 8px; border-left: 3px solid var(--border); }
+  .type-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 99px; padding: 3px 10px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 14px;
+  }
+
+  #review { padding: 40px 32px; max-width: 720px; margin: 0 auto; }
+  .review-item { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 14px; }
+  .review-q { font-weight: 500; margin-bottom: 12px; font-size: 14px; }
+  .review-options { display: flex; flex-direction: column; gap: 6px; }
+  .review-opt { padding: 9px 14px; border-radius: 8px; font-size: 13px; border: 1px solid var(--border); color: var(--muted); }
+  .review-opt.correct-ans { background: rgba(34,197,94,0.1); border-color: var(--correct); color: #86efac; }
+  .review-opt.user-wrong { background: rgba(239,68,68,0.08); border-color: var(--wrong); color: #fca5a5; }
+  .review-badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 99px; margin-bottom: 10px; }
+  .review-badge.correct { background: rgba(34,197,94,0.15); color: #86efac; }
+  .review-badge.wrong { background: rgba(239,68,68,0.15); color: #fca5a5; }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  .screen.active { animation: fadeUp 0.35s ease both; }
+  @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+  @media (max-width: 600px) {
+    header, #home, #lesson-select, #topic-select, #quiz, #results, #review { padding: 24px 18px; }
+    .subjects-grid { grid-template-columns: 1fr; }
+    .home-title { font-size: 28px; }
+    .question-text { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+<header>
+  <div class="logo-mark">📚</div>
+  <div>
+    <div class="logo-text">StudyQuiz</div>
+    <div class="logo-sub">STS · PT101 · CC103 · ROTC</div>
+  </div>
+  <div class="header-right">
+    <div class="pill" id="total-q-pill">Loading...</div>
+  </div>
+</header>
+
+<!-- HOME -->
+<div id="home" class="screen active">
+  <div class="home-title">Choose a<br><span>Subject to Study</span></div>
+  <p class="home-sub">Full reviewer for STS, Platform Technologies, Intermediate Programming, and ROTC.</p>
+  <div class="subjects-grid" id="subjects-grid"></div>
+</div>
+
+<!-- LESSON SELECT -->
+<div id="lesson-select" class="screen">
+  <button class="back-btn" onclick="goHome()">← Back to Subjects</button>
+  <div class="section-title" id="ls-title"></div>
+  <div class="section-sub" id="ls-sub"></div>
+  <div class="lessons-list" id="lessons-list"></div>
+</div>
+
+<!-- TOPIC SELECT -->
+<div id="topic-select" class="screen">
+  <button class="back-btn" id="topic-back-btn">← Back to Lessons</button>
+  <div class="section-title" id="ts-title"></div>
+  <div class="section-sub" id="ts-sub"></div>
+  <div class="topics-grid" id="topics-grid"></div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="screen">
+  <div class="quiz-header">
+    <button class="back-btn" onclick="exitQuiz()">✕ Exit</button>
+    <div class="quiz-meta"><strong id="q-subject"></strong> · <span id="q-topic"></span></div>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+  <div class="question-num" id="q-num"></div>
+  <div class="question-text" id="q-text"></div>
+  <div class="options-list" id="options-list"></div>
+  <div class="feedback-box" id="feedback-box"></div>
+  <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next Question →</button>
+</div>
+
+<!-- RESULTS -->
+<div id="results" class="screen">
+  <div class="results-icon" id="results-icon"></div>
+  <div class="results-title" id="results-title"></div>
+  <div class="results-sub" id="results-sub"></div>
+  <div class="score-ring" id="score-ring">
+    <div class="score-inner">
+      <div class="score-num" id="score-num"></div>
+      <div class="score-label">Score</div>
+    </div>
+  </div>
+  <div class="results-stats">
+    <div class="result-stat">
+      <div class="result-stat-num" id="r-correct" style="color:#22c55e"></div>
+      <div class="result-stat-label">Correct</div>
+    </div>
+    <div class="result-stat">
+      <div class="result-stat-num" id="r-wrong" style="color:#ef4444"></div>
+      <div class="result-stat-label">Wrong</div>
+    </div>
+    <div class="result-stat">
+      <div class="result-stat-num" id="r-total"></div>
+      <div class="result-stat-label">Total</div>
+    </div>
+  </div>
+  <div class="results-actions">
+    <button class="btn-primary" onclick="retryQuiz()">↺ Retry All</button>
+    <button class="btn-retry-wrong" id="btn-retry-wrong" onclick="retryWrongOnly()">🎯 Retry Wrong Only</button>
+    <button class="btn-secondary" onclick="showReview()">📋 Review Answers</button>
+    <button class="btn-secondary" onclick="goHome()">🏠 Home</button>
+  </div>
+</div>
+
+<!-- REVIEW -->
+<div id="review" class="screen">
+  <button class="back-btn" onclick="showResults()">← Back to Results</button>
+  <div class="section-title" style="margin-bottom:6px">Review Answers</div>
+  <div class="section-sub" id="review-sub"></div>
+  <div id="review-list"></div>
+</div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// QUIZ DATA — STS, PT101 & ROTC
+// ═══════════════════════════════════════════════════════════════
+const DATA = {
+
+  "Science, Technology & Society": {
+    color: "#00c896", icon: "🔬",
+    lessons: {
+      "Lesson 1 – Bill Joy & The Information Age": {
+        "Bill Joy – Why The Future Doesn't Need Us": [
+          {q:"Bill Joy is best known as the co-founder of which company?",o:["Apple","Google","Sun Microsystems","Microsoft"],a:2},
+          {q:"What is Bill Joy's core argument about technology?",o:["Technology always benefits humanity","Technology is advancing faster than human control","Humans will always control technology","Technology slows human progress"],a:1},
+          {q:"According to Bill Joy, what are the three most dangerous technologies?",o:["Nuclear, Solar, and AI","Robotics, Genetic Engineering, and Nanotechnology","Internet, Smartphones, and AI","Drones, Satellites, and Biotech"],a:1},
+          {q:"What risk does Robotics pose according to Bill Joy?",o:["Increased pollution","Machines may replace human jobs and act against humans","Too expensive to build","Robots cannot think independently"],a:1},
+          {q:"What is the 'gray goo scenario' related to?",o:["Genetic Engineering","Robotics","Nanotechnology — self-replicating machines destroying ecosystems","Nuclear waste"],a:2},
+          {q:"What is a risk of Genetic Engineering according to Bill Joy?",o:["Too costly to research","Ethical issues and creation of harmful organisms","No known risks","Only affects plants"],a:1},
+          {q:"What is Bill Joy's big idea regarding these technologies?",o:["Embrace all technology without limits","Society must control development and set ethical limits","Technology will solve all human problems","Governments should ban all research"],a:1},
+        ],
+        "The Information Age": [
+          {q:"The Information Age is characterized by what being the most valuable resource?",o:["Gold and money","Oil and energy","Information","Military power"],a:2},
+          {q:"Who is known as the Father of Information Theory?",o:["James Messenger","Bill Joy","Claude E. Shannon","Richard Wurman"],a:2},
+          {q:"What major contribution did Claude Shannon make?",o:["Invented the internet browser","Introduced the binary system (0s and 1s) that made digital communication possible","Created the first computer","Founded Google"],a:1},
+          {q:"Who explained the Information Age Theory in 1982?",o:["Claude Shannon","Richard Wurman","James R. Messenger","Bill Joy"],a:2},
+          {q:"What term describes the feeling of being overwhelmed by too much information?",o:["Digital Divide","Information Overload","Information Anxiety","Data Fatigue"],a:2},
+          {q:"Information Anxiety was coined in what decade?",o:["1960s","1970s","1980s","1990s"],a:2},
+          {q:"In the 1990s, information became what kind of asset?",o:["A political tool","A luxury item","A valuable currency in business","A military weapon"],a:2},
+          {q:"Which technology allows data to be stored online?",o:["Fiber Optics","Microprocessors","Cloud Computing","Networking"],a:2},
+          {q:"What algorithm did Google use to rank websites by importance?",o:["SearchRank","WebIndex","PageRank","SiteSort"],a:2},
+          {q:"Who founded Google?",o:["Bill Gates and Steve Jobs","Larry Page and Sergey Brin","Mark Zuckerberg and Elon Musk","Tim Berners-Lee and Vint Cerf"],a:1},
+          {q:"What is the Digital Divide?",o:["A type of virus","The gap between people with and without technology access","A division in data storage","A software bug"],a:1},
+          {q:"Which type of false information is created with intent to deceive?",o:["Misinformation","Malinformation","Disinformation","Infodemic"],a:2},
+          {q:"True information used to harm someone is called?",o:["Disinformation","Misinformation","Malinformation","Fake News"],a:2},
+        ],
+        "Biodiversity": [
+          {q:"What is Biodiversity?",o:["Study of microorganisms only","Variety of life on Earth including plants, animals, and microorganisms","Number of animal species only","Amount of rainfall in an area"],a:1},
+          {q:"Which level of biodiversity refers to variation of genes within a species?",o:["Ecosystem Diversity","Species Diversity","Genetic Diversity","Habitat Diversity"],a:2},
+          {q:"Higher species diversity leads to?",o:["More unstable ecosystems","More stable ecosystems","No change","Greater pollution"],a:1},
+          {q:"Which type of biodiversity conservation protects species in their natural habitat?",o:["Ex-Situ","Seed Banking","In-Situ","Zoo Conservation"],a:2},
+          {q:"Which is an example of Ex-Situ conservation?",o:["National parks","Wildlife sanctuaries","Zoos and botanical gardens","Forest reserves"],a:2},
+          {q:"What is a major threat to biodiversity caused by deforestation and urbanization?",o:["Pollution","Invasive Species","Climate Change","Habitat Loss"],a:3},
+          {q:"What is Extinction?",o:["Temporary loss of a species","Permanent loss of a species","Species migration","Species adaptation"],a:1},
+          {q:"What are the three levels of biodiversity?",o:["Gene, Cell, Organism","Genetic, Species, Ecosystem","Local, National, Global","Individual, Population, Community"],a:1},
+        ],
+      },
+    }
+  },
+
+  "Platform Technologies (PT101)": {
+    color: "#6c63ff", icon: "💻",
+    lessons: {
+      "Week 10 – Computing Platforms": {
+        "Computing Basics": [
+          {q:"What is Computing?",o:["Only the use of smartphones and tablets","The process of using computer technology to complete a given goal-oriented task","Designing websites and mobile apps only","The study of mathematics and logic"],a:1},
+          {q:"What does computing encompass aside from completing tasks?",o:["Only hardware design","Design and development of software and hardware systems for structuring, processing, and managing information","Only internet communication","Only entertainment media"],a:1},
+          {q:"Computing aids in what three main pursuits?",o:["Gaming, music, and social media","Scientific studies, making intelligent systems, creating and using media for entertainment and communication","Sales, marketing, and HR","Agriculture, mining, and transportation"],a:1},
+          {q:"A computing platform consists of?",o:["Only software","Only hardware","Hardware and an operating system on which you can run an application or program","Only a processor and RAM"],a:2},
+          {q:"All computing platforms share what general hardware components?",o:["Monitor, keyboard, and mouse","Processor, operating memory, and storage system","GPU, CPU, and SSD only","Battery, screen, and camera"],a:1},
+          {q:"Some computing platforms come with what additional components to aid users?",o:["Extra RAM","Input or output devices","Additional processors","More storage"],a:1},
+        ],
+        "Cloud Computing": [
+          {q:"What is Cloud Computing?",o:["Local storage of data on your hard drive","The delivery of computing services over the Internet to offer faster innovation, flexible resources, and economies of scale","Using a computer without an internet connection","A type of hardware upgrade"],a:1},
+          {q:"Which of the following is NOT listed as a cloud computing service?",o:["Servers","Storage","Databases","Physical hardware installation"],a:3},
+          {q:"Cloud computing delivers services over what medium?",o:["Local area network","Bluetooth","The Internet","USB cable"],a:2},
+          {q:"The three benefits of cloud computing stated in the lesson are?",o:["Speed, security, and storage","Faster innovation, flexible resources, and economies of scale","Lower cost, portability, and reliability","Automation, analytics, and artificial intelligence"],a:1},
+        ],
+        "Cloud Service Models": [
+          {q:"What does SaaS stand for?",o:["System as a Service","Software as a Service","Storage as a Service","Security as a Service"],a:1},
+          {q:"SaaS is sometimes referred to as?",o:["Cloud-based software","On-demand software","Managed software","Hosted software"],a:1},
+          {q:"In SaaS, who runs and manages the cloud software?",o:["The end user","The government","The service provider","The hardware manufacturer"],a:2},
+          {q:"In SaaS, end users access the software via?",o:["USB installation","Physical media","The internet — no need to manage infrastructure or maintenance","Their own servers"],a:2},
+          {q:"What does PaaS stand for?",o:["Product as a Service","Platform as a Service","Processing as a Service","Performance as a Service"],a:1},
+          {q:"PaaS is described as currently the most popular cloud model. What does it provide?",o:["Only data storage","Only virtual servers","Software and hardware tools over the internet to help users develop their own applications","Pre-built apps ready for use"],a:2},
+          {q:"Which is a well-known example of a PaaS platform?",o:["AWS S3","Microsoft Azure","Google App Engine","Oracle RDBMS"],a:2},
+          {q:"What does IaaS stand for?",o:["Internet as a Service","Integration as a Service","Infrastructure as a Service","Intelligence as a Service"],a:2},
+          {q:"IaaS typically uses what type of contract?",o:["Annual flat fee","Lifetime license","Pay-as-you-go contract","Free open-source access"],a:2},
+          {q:"IaaS provides services like?",o:["Office software and browsers","Data storage, virtual servers, and networking features","Mobile app development tools","AI assistants"],a:1},
+        ],
+        "Cloud Computing Top Platforms": [
+          {q:"What does AWS stand for?",o:["Advanced Web Software","Amazon Web Services","Automated Web Systems","Azure Web Services"],a:1},
+          {q:"AWS primarily provides what type of cloud services?",o:["SaaS services","PaaS services","IaaS services ranging from virtual compute, storage, and networking","NoSQL database services only"],a:2},
+          {q:"AWS's compute on demand service is named?",o:["Simple Storage Service","Elastic Data Cloud","Elastic Compute Cloud (EC2)","Amazon Cloud Compute"],a:2},
+          {q:"AWS's storage service is named?",o:["Elastic Compute Cloud","Simple Storage Service (S3)","Amazon Drive","AWS Bucket"],a:1},
+          {q:"What is Google App Engine?",o:["A mobile app store","A scalable runtime environment dedicated to executing web applications using Google's infrastructure","An email service","A database management tool"],a:1},
+          {q:"Google App Engine scales how?",o:["Manually by administrators","Dynamically as per the demand","Based on fixed server limits","By purchasing more servers"],a:1},
+          {q:"Microsoft Azure is described as?",o:["A database-only cloud service","A mobile platform","A Cloud operating system and platform where users can develop applications in the cloud","A free open-source framework"],a:2},
+          {q:"Applications in Microsoft Azure are organized around what concept?",o:["Modules","Packages","Roles — which identify a distribution unit and express application logic","Containers"],a:2},
+          {q:"Microsoft Azure provides additional services such as?",o:["Hardware installation","Storage, networking, caching, content delivery, and others","Only analytics","Only security features"],a:1},
+          {q:"Apache Hadoop is best described as?",o:["A relational database management tool","A mobile cloud platform","An open source framework appropriate for processing large data sets on commodity hardware","A SaaS email platform"],a:2},
+          {q:"Hadoop is an implementation of what programming model?",o:["REST API","MapReduce — developed by Google","Object-Oriented Programming","Neural Networks"],a:1},
+          {q:"The two fundamental operations MapReduce provides for data processing are?",o:["Store and retrieve","Create and delete","Map and reduce","Send and receive"],a:2},
+          {q:"Who is the sponsor of the Apache Hadoop project?",o:["Google","Microsoft","Yahoo!","Amazon"],a:2},
+          {q:"Force.com is the platform basis for which well-known software?",o:["Microsoft Azure","Oracle RDBMS","Salesforce.com — a SaaS CRM solution","Google App Engine"],a:2},
+          {q:"What type of applications can be developed on Force.com?",o:["Mobile games","Social enterprise applications","Desktop operating systems","Web browsers"],a:1},
+          {q:"Force.com provides support from design of data layout to what?",o:["Database administration only","Physical hardware setup","Definition of business rules and user interface","Network security only"],a:2},
+        ],
+      },
+      "Week 10 – Database Platforms": {
+        "Database Fundamentals": [
+          {q:"What is a Database?",o:["A programming language for web development","A collection of information organized in tables and stored on a computer system, which can be updated or modified","A type of cloud computing service","An operating system component"],a:1},
+          {q:"What does DBMS stand for?",o:["Data Backup Management System","Database Management Software","Database Management System","Data Building and Management Software"],a:2},
+          {q:"A DBMS is software used for?",o:["Only backing up data","Creating and managing data in databases","Only displaying data","Only networking"],a:1},
+          {q:"What does a DBMS provide to users and programmers?",o:["Only data storage","Only data security","A defined process for data retrieval, management, updating, and creation","Only backup and recovery"],a:2},
+        ],
+        "Types of Databases": [
+          {q:"Which of the following is a type of database listed in the lesson?",o:["Sequential Database","Centralized Database","Flat-file Database","Binary Database"],a:1},
+          {q:"Which type of database distributes data across multiple locations?",o:["Centralized Database","Personal Database","Distributed Database","Hierarchical Database"],a:2},
+          {q:"Which type of database organizes data in a parent-child tree structure?",o:["Cloud Database","NoSQL Database","Object Oriented Database","Hierarchical Database"],a:3},
+          {q:"Which type of database stores data using objects (like in object-oriented programming)?",o:["Relational Database","Cloud Database","Object Oriented Database","Personal Database"],a:2},
+          {q:"Which type of database is hosted and accessed over the internet/cloud?",o:["Personal Database","Centralized Database","Hierarchical Database","Cloud Database"],a:3},
+          {q:"NoSQL databases differ from relational databases in that they?",o:["Use SQL exclusively","Store data only in tables","Are non-relational and designed for unstructured or large-scale data","Are limited to personal use"],a:2},
+          {q:"How many types of databases are shown in the lesson diagram?",o:["4","6","8","10"],a:2},
+        ],
+        "Database Platform Examples": [
+          {q:"Oracle RDBMS is classified as what type of database tool?",o:["NoSQL database","Flat-file database","Object-relational DBMS","Personal database"],a:2},
+          {q:"Oracle RDBMS enables businesses with enterprise-scale database technology that can be stored?",o:["Only on-premises","Only in the cloud","On-premises or in the cloud","Only on local servers"],a:2},
+          {q:"Which is a CON of Oracle RDBMS?",o:["No support for cloud storage","Cannot handle complex queries","Pricing plan is not feasible for startups and smaller enterprises","It has poor data security"],a:2},
+          {q:"Which is a PRO of Oracle RDBMS?",o:["Free for all enterprise users","Offers greater data security and smooth transactional process","No learning curve required","No installation needed"],a:1},
+          {q:"What type of DBMS is Microsoft SQL Server?",o:["Object-oriented DBMS","NoSQL DBMS","Relational DBMS","Hierarchical DBMS"],a:2},
+          {q:"Microsoft SQL Server is described as perfect for?",o:["Only small personal databases","Storing and retrieving multiple requests at once","Only cloud applications","Only mobile development"],a:1},
+          {q:"Which is a PRO of Microsoft SQL Server?",o:["Free and open-source","Easier to set up a brand new database server from the start","Works only on Linux","Cannot handle complex queries"],a:1},
+          {q:"Which is a CON of Microsoft SQL Server?",o:["Cannot connect to Azure","No support for distributed databases","Long query execution often takes longer than expected calculated time","Does not support SQL"],a:2},
+          {q:"MySQL is described as what kind of relational database system?",o:["Proprietary and expensive","Open-source","Cloud-only","Enterprise-exclusive"],a:1},
+          {q:"Why is MySQL popular among web designers?",o:["It is the most expensive option","The majority of web hosting providers bundle MySQL in their basic packages","It requires no SQL knowledge","It automatically builds websites"],a:1},
+          {q:"Which is a PRO of MySQL?",o:["Requires advanced programming knowledge","Queries don't work after restart","Being an open-source tool, it provides complete flexibility in data customization","Only works on Windows"],a:2},
+          {q:"Which is a CON of MySQL?",o:["Very expensive to use","Queries don't respond after you restart or refresh the software","No support for web integration","Cannot handle large datasets"],a:1},
+          {q:"SQL Developer helps in simplifying the management of which database?",o:["MySQL","IBM Db2","Microsoft SQL Server","Oracle database"],a:3},
+          {q:"SQL Developer offers what type of connection capabilities?",o:["Only local connections","Insecure connections","Secure connection capabilities with many database technologies","Only cloud connections"],a:2},
+          {q:"Which is a PRO of SQL Developer?",o:["Automated OS changes database queries","No integration with Enterprise Manager","There is no need to install the software — just copy its folder on the OS","Requires programming expertise"],a:2},
+          {q:"Which is a CON of SQL Developer?",o:["Costs too much","Automated operating systems often change database queries","Cannot connect to Oracle","Requires hardware upgrade"],a:1},
+          {q:"IBM Db2 is described as a cloud-native database built to power what?",o:["Only batch processing","Only data backups","Low-latency transactions and real-time analytics at scale","Only email servers"],a:2},
+          {q:"IBM Db2 is built on decades of innovation in what three areas?",o:["Speed, cost, and compatibility","Data security, scalability, and availability","AI, machine learning, and automation","Networking, cloud, and storage"],a:1},
+          {q:"IBM Db2 provides a single engine for which three roles?",o:["Developers, testers, and designers","Managers, analysts, and executives","DBAs, enterprise architects, and developers","IT support, network admins, and system admins"],a:2},
+          {q:"Which of the following is a use of IBM Db2?",o:["Design graphics and animations","Run critical applications, store and query data, enable faster decision-making","Build mobile game applications","Create social media platforms"],a:1},
+        ],
+      },
+    }
+  },
+
+  "ROTC": {
+    color: "#f7c948", icon: "🪖",
+    lessons: {
+      "Lesson 1–3 – Army, Communication & First Aid": {
+        "Army Role in Disaster Management": [
+          {q:"What is the Philippine Army's main role in disaster management?",o:["Only security duties","Rescue, relief, security, and recovery","Training civilians only","Providing only financial aid"],a:1},
+          {q:"Which phase of disaster management involves immediate rescue and aid during a disaster?",o:["Development","Prevention","Mitigation","Response"],a:3},
+          {q:"Which phase involves planning and improving disaster systems?",o:["Mitigation","Development","Response","Recovery"],a:1},
+          {q:"Which phase involves rebuilding communities and infrastructure?",o:["Preparedness","Prevention","Mitigation","Recovery"],a:3},
+          {q:"Which phase reduces disaster impact such as clearing rivers?",o:["Development","Recovery","Mitigation","Response"],a:2},
+        ],
+        "Types of Hazards": [
+          {q:"Which of the following is a Natural Hazard?",o:["Oil Spill","Civil Strife","Typhoon","Conflagration"],a:2},
+          {q:"Which of the following is a Man-Made Hazard?",o:["Earthquake","Tsunami","Volcanic Eruption","Oil Spill"],a:3},
+          {q:"What is the effect of natural hazards?",o:["Only financial damage","Destruction of property, loss of lives, disruption of economy","Only psychological effects","Only environmental damage"],a:1},
+          {q:"Civil Strife is classified as what type of hazard?",o:["Natural Hazard","Geological Hazard","Man-Made Hazard","Environmental Hazard"],a:2},
+          {q:"Which natural hazard involves huge sea waves from underwater events?",o:["Flood","Typhoon","Drought","Tsunami"],a:3},
+        ],
+        "Signal Communication": [
+          {q:"How many means of communication are in the Army's 5 Means?",o:["3","4","5","6"],a:2},
+          {q:"Which communication means is considered the most secure for documents?",o:["Radio","Wire","Messenger","Visual Signal"],a:2},
+          {q:"Which communication means is the fastest and most flexible?",o:["Wire","Messenger","Visual Signal","Radio"],a:3},
+          {q:"The proword 'Roger' means?",o:["Will follow instructions","No reply expected","Message received","Repeat message"],a:2},
+          {q:"The proword 'Wilco' means?",o:["Message received","Waiting for reply","Will follow instructions","End of communication"],a:2},
+          {q:"The proword 'Over' means?",o:["No reply expected","Message received","Will comply","Waiting for reply"],a:3},
+          {q:"The proword 'Out' means?",o:["Waiting for reply","No reply expected","Message received","Repeat message"],a:1},
+          {q:"The proword 'Say Again' means?",o:["Message understood","Repeat message","No reply needed","Communication over"],a:1},
+          {q:"What is a weakness of Radio communication?",o:["Slow speed","Low mobility","Low security — can be intercepted","High cost"],a:2},
+        ],
+        "Basic Life Support & First Aid": [
+          {q:"What does CAB stand for in Primary Assessment?",o:["Check, Assess, Breathe","Circulation, Airway, Breathing","Call, Assist, Bandage","Chest, Abdomen, Back"],a:1},
+          {q:"What is the first step in Basic Life Support (Scene Size-Up)?",o:["Start CPR","Call for help","Check safety, check patient, call for help","Check for pulse"],a:2},
+          {q:"For fainting, what is the correct action?",o:["Tilt head back and give water","Lay flat, raise legs, loosen clothing","Sit upright and give food","Apply ice pack"],a:1},
+          {q:"For nosebleed, what should you do?",o:["Tilt head back","Lean forward and pinch the nose","Lie down flat","Apply heat"],a:1},
+          {q:"For poisoning, what should you NOT do?",o:["Bring to hospital","Give fluids","Force vomiting","Call for help"],a:2},
+          {q:"What is the most severe heat emergency?",o:["Heat cramps","Heat exhaustion","Heat stroke","Dehydration"],a:2},
+          {q:"For convulsions/seizures, what should you NOT do?",o:["Protect from injury","Put something in the mouth","Clear the area","Stay with the patient"],a:1},
+          {q:"For allergic reaction, what is the first step?",o:["Give water","Remove the trigger","Apply bandage","Put patient to sleep"],a:1},
+        ],
+      },
+      "Lesson 4 – Combat Training & Rope Techniques": {
+        "Cover, Concealment & Camouflage": [
+          {q:"Cover protects you from what?",o:["Enemy observation only","Bullets, explosions, fire, and chemicals","Weather only","Enemy sounds"],a:1},
+          {q:"Which of the following is a Natural type of cover?",o:["Trench","Wall","Trees and ravines","Sandbags"],a:2},
+          {q:"What does Concealment do?",o:["Protects from bullets","Hides you from enemy observation — does NOT protect from fire","Both protects and hides","Neutralizes enemy fire"],a:1},
+          {q:"Which discipline type involves controlling light exposure?",o:["Movement discipline","Noise discipline","Light discipline","Fire discipline"],a:2},
+          {q:"Key rules of Camouflage include?",o:["Show shine and be visible","Avoid shine, break shape, match environment color","Use bright colors","Stay in open areas"],a:1},
+          {q:"A good fighting position must allow what?",o:["Eating and resting","Firing and protection","Only observation","Only communication"],a:1},
+        ],
+        "Movement Techniques": [
+          {q:"Which movement type offers the lowest visibility?",o:["Rush","High crawl","Low crawl","Running"],a:2},
+          {q:"Which movement type is the fastest?",o:["Low crawl","High crawl","Rush (3–5 seconds)","Stealth walk"],a:2},
+          {q:"In stealth movement, which walking technique is used?",o:["Heel-first walking","Toe-first walking","Flat-foot walking","Shuffle walking"],a:1},
+        ],
+        "Rope Techniques & Knots": [
+          {q:"Which is an example of an End Knot?",o:["Square knot","Bowline","Figure-eight knot","Clove hitch"],a:2},
+          {q:"Which knot is used to join two ropes?",o:["Overhand knot","Square knot","Butterfly knot","Sheepshank"],a:1},
+          {q:"What is the Bowline classified as?",o:["End Knot","Joining Knot","Loop Knot","Special Knot"],a:2},
+          {q:"What is the Sheepshank knot used for?",o:["Joining two ropes","Shortening a rope","Making a loop","Temporary fastening"],a:1},
+          {q:"What is the Butterfly knot used for?",o:["Shortening a rope","Creating a loop in the middle of a rope","Joining ropes","Rappelling"],a:1},
+          {q:"A Hitch is used for?",o:["Permanent joining","Temporary fastening","Loop making","Shortening rope"],a:1},
+          {q:"Which hitch involves a round turn and two half-hitches?",o:["Clove hitch","Timber hitch","Round turn & two half-hitches","Half hitch"],a:2},
+        ],
+        "Rappelling": [
+          {q:"Which type of rappel is best for fast descent with light load?",o:["Sit-hip rappel","Hasty rappel","Run-down rappel","Piggyback rappel"],a:1},
+          {q:"Piggyback rappel is used for?",o:["Weapon-ready descent","Helicopter descent","Casualty evacuation","Fast descent"],a:2},
+          {q:"What is a One-rope bridge used for?",o:["Rappelling down a cliff","Crossing an obstacle","Casualty evacuation","Weapon transport"],a:1},
+          {q:"In belaying, you must never release what?",o:["Anchor point","Brake hand","Safety rope","Rappel line"],a:1},
+          {q:"What must you check before rappelling?",o:["Wind speed only","Anchor point, remove loose rocks, ensure rope reaches bottom, avoid sharp edges","Temperature only","Number of team members"],a:1},
+        ],
+      },
+      "Lesson 5 – Map Reading & Combat Navigation": {
+        "Map Reading Basics": [
+          {q:"A map is a graphic representation of the Earth's surface drawn to what?",o:["Exact size","Scale","Random proportion","Grid only"],a:1},
+          {q:"What information does a map provide?",o:["Only roads","Existence of features, location, distances, routes, terrain, elevation","Only political boundaries","Only water bodies"],a:1},
+          {q:"What is the Grid System used for?",o:["Measuring temperature","Determining exact location","Counting species","Tracking weather"],a:1},
+          {q:"When a grid reading is less than 10, you must?",o:["Skip it","Round down","Add '0' before the reading","Use letters instead"],a:2},
+          {q:"Which are the three types of North in map reading?",o:["Geographic, Magnetic, Grid","True, Magnetic, Grid","Solar, Magnetic, True","Compass, True, Polar"],a:1},
+        ],
+        "Navigation Tools & Azimuth": [
+          {q:"Which tools are used for navigation?",o:["Ruler and protractor only","Compass and protractor","GPS only","Binoculars and scope"],a:1},
+          {q:"When the azimuth reading is rounded UP, the object is to the?",o:["Right","Front","Left","Back"],a:2},
+          {q:"When the azimuth reading is rounded DOWN, the object is to the?",o:["Left","Front","Right","Back"],a:2},
+          {q:"What does a map overlay do?",o:["Replaces the map","Adds extra information on top of the map","Measures distances only","Marks elevation only"],a:1},
+          {q:"What technique is used with a compass for navigation?",o:["Compass-to-ear technique","Compass-to-chest technique","Compass-to-cheek technique","Compass-to-eye technique"],a:2},
+        ],
+      },
+      "Lesson – Survival Techniques": {
+        "Poisonous Plants & Dangerous Animals": [
+          {q:"What are the three ways plants can poison you?",o:["Sight, Hearing, Touch","Ingestion, Contact, Absorption/Inhalation","Taste, Smell, Touch","Eating, Drinking, Breathing"],a:1},
+          {q:"Some plants need large amounts to cause harm while others are?",o:["Completely safe","Fatal even in small amounts","Poisonous only when cooked","Harmless when dry"],a:1},
+          {q:"Which arachnid is listed as a dangerous creature?",o:["Butterfly","Scorpion","Salamander","Firefly"],a:1},
+          {q:"What is the general rule about dangerous animals?",o:["Always fight back","Animals are less dangerous than the environment — use common sense","Run from all animals","All animals are equally dangerous"],a:1},
+          {q:"Which water creature found in rivers is dangerous?",o:["Shark","Electric eel","Barracuda","Walo-walo"],a:1},
+          {q:"What does Walo-walo refer to?",o:["Piranha","Electric eel","Barracuda","Shark"],a:2},
+        ],
+        "Medicinal Plants": [
+          {q:"What is the most critical rule when using medicinal plants?",o:["Use as many as possible","Correct identification is critical — wrong plant is dangerous","Always boil them","Use only dry plants"],a:1},
+          {q:"What is a Poultice?",o:["Boiled herb extract","Crushed plant applied to wounds or sores, can be wrapped in cloth","Herb soaked in hot water","Herb powder in capsule"],a:1},
+          {q:"What is Infusion (Tisane)?",o:["Boiling plant parts to extract chemicals","Crushing plants and applying to skin","Soaking herbs in hot water and letting steep","Drying and grinding herbs"],a:2},
+          {q:"What is Decoction?",o:["Soaking herbs in cold water","Crushing herbs","Boiling plant parts to extract chemicals","Drying plant parts"],a:3},
+          {q:"Which plant is an example used in Poultice preparation?",o:["Tanglad","Luya","Bawang (Garlic)","Mint"],a:2},
+          {q:"Which plant is used in Decoction preparation?",o:["Mayana","Tuba-tuba","Bawang","Tanglad (Lemongrass)"],a:3},
+        ],
+        "Sea Survival": [
+          {q:"Sea survival is described as what kind of situation?",o:["The easiest survival scenario","One of the most difficult survival situations","A routine military exercise","Manageable with basic tools only"],a:1},
+          {q:"What percentage of Earth is covered by water?",o:["50%","60%","75%","90%"],a:2},
+          {q:"What is the core principle of sea survival?",o:["Wait for rescue only","Give up if resources run out","Be resourceful and adaptable — use whatever is available","Stay in one spot always"],a:2},
+          {q:"Sea survival depends on which three factors?",o:["Luck, Weather, Currents","Available rations, Equipment, Resourcefulness (diskarte)","Training, Gear, Time","Food, Water, Shelter"],a:1},
+        ],
+      },
+    }
+  },
+  "Intermediate Programming (CC103)": {
+    color: "#3b82f6", icon: "🗄️",
+    lessons: {
+      "Week 10–11 – Introduction to Database": {
+        "Database Fundamentals": [
+          {q:"In CC103, a database is best described as?",o:["A programming language used to build apps","A structured collection of data organized and stored for efficient retrieval and manipulation","A type of cloud computing service","A hardware component of a computer"],a:1},
+          {q:"Databases can be thought of as?",o:["Physical filing cabinets with paper records","Electronic filing cabinets where information is stored for quick access","A type of spreadsheet software","A network protocol for sharing files"],a:1},
+          {q:"Databases are designed primarily to?",o:["Replace programming languages","Store and retrieve information efficiently, making it essential for businesses and organizations","Manage only financial data","Create visual presentations"],a:1},
+          {q:"Databases are essential to many areas of computing such as?",o:["Only gaming applications","Only government systems","E-commerce websites, financial systems, and healthcare applications","Only social media platforms"],a:2},
+          {q:"What do all databases have in common regardless of form?",o:["They all use SQL","They all use the same hardware","They all have data to be stored and a way of organizing it for easy access and manipulation","They all require internet access"],a:2},
+          {q:"Databases are used to?",o:["Only display data on screen","Store, manage, and retrieve information efficiently and effectively","Only backup data","Only process payments"],a:1},
+        ],
+        "Types of Databases": [
+          {q:"What is the most common type of database?",o:["Object-oriented database","NoSQL database","Relational database","Graph database"],a:2},
+          {q:"Relational databases use what structure to store data?",o:["Object structure","Document structure","Table structure with unique keys linking tables","Graph structure"],a:2},
+          {q:"Which are examples of Relational Databases?",o:["MongoDB and Cassandra","Redis and Neo4j","Oracle, MySQL, and Microsoft SQL Server","Apache Hadoop and Salesforce"],a:2},
+          {q:"Object-oriented databases store data in?",o:["Tables","Documents","Objects (similar to OOP)","Key-value pairs"],a:2},
+          {q:"Object-oriented databases are commonly used with which programming languages?",o:["HTML and CSS","Java and Python","PHP and Ruby","Assembly and C"],a:1},
+          {q:"NoSQL databases store data in what format?",o:["Strictly in tables","Only in columns","A flexible, unstructured format — no tables","Hierarchical tree format only"],a:2},
+          {q:"Which are examples of NoSQL databases?",o:["Oracle and MySQL","Microsoft SQL Server and PostgreSQL","MongoDB and Cassandra","Redis and MySQL"],a:2},
+        ],
+        "Relational Databases – Deep Dive": [
+          {q:"In a relational database, each table has a unique identifier called?",o:["Foreign key","Index","Primary key","Constraint"],a:2},
+          {q:"What do columns in a relational database table represent?",o:["Records","Rows","Attributes or fields of the data","Relationships"],a:2},
+          {q:"How are relationships between tables defined in a relational database?",o:["Through primary keys only","Through indexes","Through foreign keys that link tables together","Through constraints only"],a:2},
+          {q:"The most popular type of relational database is called?",o:["NoSQL database","Object-Oriented Database","Structured Query Language (SQL) database","Graph database"],a:2},
+          {q:"Relational databases are widely used in which industries?",o:["Only tech industry","Only military","Finance, healthcare, education, and many others","Only retail industry"],a:2},
+          {q:"In a relational database table, each row represents a?",o:["Field","Attribute","Record","Constraint"],a:2},
+        ],
+        "Components of Relational Databases": [
+          {q:"What are Tables in a relational database?",o:["Backup files for the database","The main structures that hold data, consisting of rows and columns","A type of query language","Individual data values only"],a:1},
+          {q:"What are Fields in a relational database?",o:["The main data structures","The relationships between tables","Individual pieces of data that make up a record (e.g. customer name, address, phone number)","Rules that govern data in a table"],a:2},
+          {q:"What is a Primary Key?",o:["A reference to another table","A rule that prevents duplicates","A unique identifier for each record in a table, used to ensure uniqueness","A data structure for faster searching"],a:2},
+          {q:"What is a Foreign Key?",o:["A unique identifier for each record","A rule that enforces data integrity","A reference to a primary key in another table, used to link data and establish relationships","An index created for faster querying"],a:2},
+          {q:"What is an Index in a relational database?",o:["A rule governing data in a table","A unique record identifier","A reference to another table","A data structure that improves query performance by allowing data to be searched more quickly"],a:3},
+          {q:"What are Constraints in a relational database?",o:["Indexes for faster searching","Unique identifiers for records","References to primary keys","Rules that govern data in a table to ensure it is valid, consistent, and prevents duplicates"],a:3},
+          {q:"Indexes are created on one or more of what?",o:["Tables","Databases","Fields in a table","Foreign keys"],a:2},
+          {q:"Constraints can be used to enforce what three things?",o:["Speed, security, and backups","Data integrity, prevent duplicates, and enforce business rules","Data types, data formats, and data sizes","Backup, recovery, and replication"],a:1},
+        ],
+        "RDBMS – Features & Languages": [
+          {q:"What does RDBMS stand for?",o:["Rapid Data Base Management System","Relational Database Management System","Real-time Database Monitoring System","Remote Database Management Software"],a:1},
+          {q:"What is an RDBMS?",o:["A programming language for databases","A hardware device for storing data","A software application used to manage and organize data in a relational database","A type of NoSQL database"],a:2},
+          {q:"Which of the following is listed as a popular RDBMS?",o:["MongoDB","Apache Hadoop","PostgreSQL","Redis"],a:2},
+          {q:"What does DDL stand for?",o:["Data Display Language","Dynamic Data Language","Data Definition Language","Distributed Data Language"],a:2},
+          {q:"DDL is used to?",o:["Insert, update, and delete data from tables","Retrieve data based on specific criteria","Create, modify, and delete database objects such as tables, indexes, and constraints","Ensure data consistency during system failures"],a:2},
+          {q:"What does DML stand for?",o:["Data Modification Layer","Data Management Logic","Data Manipulation Language","Dynamic Management Language"],a:2},
+          {q:"DML is used to?",o:["Create and delete tables","Retrieve data from tables","Insert, update, and delete data from tables","Define database structures"],a:2},
+          {q:"Query Language is used to?",o:["Create tables and indexes","Insert new records into tables","Delete database objects","Retrieve data from tables based on specific criteria"],a:3},
+          {q:"Transaction Management is used to?",o:["Create backups of the database","Delete old records automatically","Ensure data consistency and integrity even in the event of system failures or other issues","Retrieve data faster using indexes"],a:2},
+          {q:"Backup and Recovery tools are used to?",o:["Speed up query execution","Create and delete tables","Enforce business rules","Create backups of the database and restore data in the event of data loss or corruption"],a:3},
+        ],
+        "Object-Oriented Databases (OODBs)": [
+          {q:"What does OODB stand for?",o:["Online Oriented Database","Object-Ordered Database","Object-Oriented Database","Optimized Operational Database"],a:2},
+          {q:"OODBs store data in the form of?",o:["Tables and rows","JSON documents","Objects, similar to those used in OOP","Key-value pairs"],a:2},
+          {q:"What is a key benefit of OODBs over relational databases?",o:["They use SQL exclusively","They are cheaper to deploy","Better support for complex data structures such as hierarchies and networks","They require less storage space"],a:2},
+          {q:"In an OODB, objects can be connected in various ways forming?",o:["Simple flat tables","Complex relationships and hierarchies","Only one-to-one relationships","Sequential records"],a:1},
+          {q:"OODBs are well-suited for applications such as?",o:["Simple billing systems","Flat file management","CAD systems, GIS, and multimedia systems","Basic CRUD web apps"],a:2},
+          {q:"In the Library Management System OODB example, each Book is represented as an object with attributes such as?",o:["Loan date, return date, overdue fees","Name, address, phone number","Title, author, and publisher","ISBN, librarian, and due date"],a:2},
+          {q:"In the Library Management System OODB example, Loans are represented as objects that connect books and borrowers with attributes such as?",o:["Title, author, publisher","Name, address, phone number","Loan date, return date, and overdue fees","Student ID, library branch, shelf number"],a:2},
+          {q:"The object-oriented approach in the Library Management System makes it easy to perform queries such as?",o:["SELECT * FROM books","List all overdue books","DROP TABLE borrowers","UPDATE loans SET status='returned'"],a:1},
+        ],
+        "NoSQL Databases – Deep Dive": [
+          {q:"NoSQL databases are a type of?",o:["Relational database","Object-oriented database","Non-relational database","Hierarchical database"],a:2},
+          {q:"NoSQL databases are designed to be horizontally scalable, meaning?",o:["You upgrade hardware on a single server","You add more servers to increase capacity","You reduce the number of tables","You compress data to save space"],a:1},
+          {q:"Horizontally scalable is different from vertically scalable because?",o:["Horizontal adds more servers; vertical upgrades hardware on a single server","Horizontal is cheaper; vertical is faster","They are the same thing","Vertical adds more servers; horizontal upgrades hardware"],a:0},
+          {q:"NoSQL databases are ideal for?",o:["Only small personal databases","Handling big data and real-time web applications","Only structured financial data","Only academic research"],a:1},
+          {q:"MongoDB is classified as what type of NoSQL database?",o:["Key-value store","Column-family store","Graph database","Document-oriented database"],a:3},
+          {q:"MongoDB stores data in?",o:["Relational tables","JSON-like documents","Key-value pairs","Column families"],a:1},
+          {q:"MongoDB's query language supports?",o:["Only basic CRUD operations","Indexing, aggregation, and geospatial queries","Only key-value lookups","Only graph traversal"],a:1},
+          {q:"Redis is classified as what type of NoSQL database?",o:["Document-oriented database","Column-family store","Key-value store","Graph database"],a:2},
+          {q:"Redis is known for?",o:["Its complex structure","Its speed and flexibility","Its large document storage","Its table-based storage"],a:1},
+          {q:"Redis can store data structures including?",o:["Tables, rows, and columns","JSON documents","Strings, hashes, and sets","Graphs and nodes"],a:2},
+          {q:"Redis supports advanced features like?",o:["Geospatial queries and aggregation","Graph traversal and Cypher queries","Pub/sub messaging and Lua scripting","CQL and fault tolerance"],a:2},
+          {q:"Apache Cassandra is classified as a?",o:["Document-oriented database","Key-value store","Graph database","Column-family store"],a:3},
+          {q:"Apache Cassandra is known for?",o:["Speed and flexibility","Graph traversal","High availability and fault tolerance — ideal for mission-critical applications","JSON document storage"],a:2},
+          {q:"Apache Cassandra has a query language called?",o:["SQL","Cypher","CQL (similar to SQL)","GraphQL"],a:2},
+          {q:"Neo4j is classified as what type of NoSQL database?",o:["Document-oriented database","Key-value store","Column-family store","Graph database"],a:3},
+          {q:"Neo4j uses a query language called?",o:["CQL","SQL","GraphQL","Cypher — optimized for graph traversal and pattern matching"],a:3},
+          {q:"Neo4j is commonly used for?",o:["Mission-critical batch processing","Big data analytics only","Social networks, recommendation engines, and fraud detection","Simple key-value lookups"],a:2},
+        ],
+        "Importance of Databases in Modern Computing": [
+          {q:"Data-driven decision-making highlights the importance of data in?",o:["Only entertainment","Business and government decision-making","Only scientific research","Only military operations"],a:1},
+          {q:"Which aspect of database importance relates to handling large amounts of data for large-scale applications?",o:["Security and privacy","Data-driven decision-making","Scalability and performance","Future trends"],a:2},
+          {q:"Which database importance aspect involves access controls and encryption?",o:["Scalability and performance","Data-driven decision-making","Future trends","Security and privacy"],a:3},
+          {q:"Which are listed as new technologies in future database trends?",o:["MySQL and Oracle","Blockchain and distributed databases","MongoDB and Redis","CAD and GIS systems"],a:1},
+          {q:"Which are listed as emerging use cases for future database trends?",o:["Simple CRUD applications","Old mainframe systems","Internet of Things (IoT) and machine learning","Static websites and brochures"],a:2},
+        ],
+      },
+    }
+  },
+
+};
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let quizQuestions = [];
+let currentQIndex = 0;
+let score = 0;
+let userAnswers = [];
+let answered = false;
+let currentSubject = null;
+let currentLesson = null;
+
+// ═══════════════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════════════
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function countAll(subject) {
+  let n = 0;
+  Object.values(subject.lessons).forEach(topics => {
+    Object.values(topics).forEach(qlist => { n += qlist.length; });
+  });
+  return n;
+}
+
+function countLesson(lessons, lessonName) {
+  let n = 0;
+  Object.values(lessons[lessonName]).forEach(t => { n += t.length; });
+  return n;
+}
+
+function getAllForLesson(lessons, lessonName) {
+  let qs = [];
+  Object.entries(lessons[lessonName]).forEach(([topicName, qlist]) => {
+    qlist.forEach(q => qs.push({...q, _topic: topicName}));
+  });
+  return shuffle(qs);
+}
+
+function getAllForSubject(subjectKey) {
+  let qs = [];
+  const subject = DATA[subjectKey];
+  Object.entries(subject.lessons).forEach(([lessonName, topics]) => {
+    Object.entries(topics).forEach(([topicName, qlist]) => {
+      qlist.forEach(q => qs.push({...q, _topic: topicName, _lesson: lessonName}));
+    });
+  });
+  return shuffle(qs);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HOME
+// ═══════════════════════════════════════════════════════════════
+function initHome() {
+  const grid = document.getElementById('subjects-grid');
+  grid.innerHTML = '';
+  let totalAll = 0;
+
+  Object.entries(DATA).forEach(([subjectKey, subject]) => {
+    const total = countAll(subject);
+    totalAll += total;
+    const lessons = Object.keys(subject.lessons).length;
+    const card = document.createElement('div');
+    card.className = 'subject-card';
+    card.style.setProperty('--accent-color', subject.color);
+    card.innerHTML = `
+      <div class="subject-icon">${subject.icon}</div>
+      <div class="subject-name">${subjectKey}</div>
+      <div class="subject-desc">All lessons and topics covered</div>
+      <div class="subject-stats">
+        <div class="stat"><strong>${total}</strong> questions</div>
+        <div class="stat"><strong>${lessons}</strong> lessons</div>
+      </div>
+    `;
+    card.onclick = () => selectSubject(subjectKey);
+    grid.appendChild(card);
+  });
+
+  document.getElementById('total-q-pill').textContent = `${totalAll} total questions`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SUBJECT SELECT
+// ═══════════════════════════════════════════════════════════════
+function selectSubject(subjectKey) {
+  currentSubject = subjectKey;
+  const subject = DATA[subjectKey];
+
+  document.getElementById('ls-title').textContent = subjectKey;
+  document.getElementById('ls-title').style.color = subject.color;
+  document.getElementById('ls-sub').textContent = `${subject.icon} Choose a lesson or practice all questions`;
+
+  const list = document.getElementById('lessons-list');
+  list.innerHTML = '';
+
+  const allBtn = document.createElement('button');
+  allBtn.className = 'lesson-all-btn';
+  allBtn.style.setProperty('--accent-start', subject.color);
+  allBtn.style.setProperty('--accent-end', subject.color + 'aa');
+  const totalQs = countAll(subject);
+  allBtn.innerHTML = `<span>⚡ All Lessons (${totalQs} questions)</span><span>→</span>`;
+  allBtn.onclick = () => startQuiz(getAllForSubject(subjectKey), `All of ${subjectKey}`, subjectKey);
+  list.appendChild(allBtn);
+
+  Object.entries(subject.lessons).forEach(([lessonName, topics]) => {
+    const count = countLesson(subject.lessons, lessonName);
+    const item = document.createElement('div');
+    item.className = 'lesson-item';
+    item.style.setProperty('--accent', subject.color);
+    item.innerHTML = `
+      <div>
+        <div class="lesson-name">${lessonName}</div>
+        <div class="lesson-count">${count} questions · ${Object.keys(topics).length} topics</div>
+      </div>
+      <div class="lesson-arrow">→</div>
+    `;
+    item.onclick = () => selectLesson(subjectKey, lessonName);
+    list.appendChild(item);
+  });
+
+  showScreen('lesson-select');
+}
+
+function goHome() { showScreen('home'); }
+
+// ═══════════════════════════════════════════════════════════════
+// LESSON SELECT → TOPIC SELECT
+// ═══════════════════════════════════════════════════════════════
+function selectLesson(subjectKey, lessonName) {
+  currentLesson = lessonName;
+  const subject = DATA[subjectKey];
+  const topics = subject.lessons[lessonName];
+
+  document.getElementById('ts-title').textContent = lessonName;
+  document.getElementById('ts-title').style.color = subject.color;
+  document.getElementById('ts-sub').textContent = `Choose a topic or practice all`;
+  document.getElementById('topic-back-btn').onclick = () => selectSubject(subjectKey);
+
+  const grid = document.getElementById('topics-grid');
+  grid.innerHTML = '';
+
+  const allItem = document.createElement('div');
+  allItem.className = 'topic-item-all';
+  allItem.style.setProperty('--accent', subject.color);
+  const lessonTotal = countLesson(subject.lessons, lessonName);
+  allItem.innerHTML = `<span>⚡ All Topics — ${lessonTotal} questions</span><span>→</span>`;
+  allItem.onclick = () => startQuiz(getAllForLesson(subject.lessons, lessonName), lessonName, subjectKey);
+  grid.appendChild(allItem);
+
+  Object.entries(topics).forEach(([topicName, qlist]) => {
+    const item = document.createElement('div');
+    item.className = 'topic-item';
+    item.style.setProperty('--accent', subject.color);
+    item.innerHTML = `
+      <span>${topicName}</span>
+      <span style="color:var(--muted);font-size:12px">${qlist.length}q →</span>
+    `;
+    item.onclick = () => startQuiz(shuffle(qlist).map(q => ({...q, _topic: topicName})), topicName, subjectKey);
+    grid.appendChild(item);
+  });
+
+  showScreen('topic-select');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// START QUIZ
+// ═══════════════════════════════════════════════════════════════
+function startQuiz(questions, topicLabel, subjectKey) {
+  quizQuestions = questions;
+  currentQIndex = 0;
+  score = 0;
+  userAnswers = [];
+  answered = false;
+
+  const subject = DATA[subjectKey];
+  document.getElementById('q-subject').textContent = subjectKey;
+  document.getElementById('q-subject').style.color = subject.color;
+  document.getElementById('q-topic').textContent = topicLabel;
+
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = quizQuestions[currentQIndex];
+  answered = false;
+
+  const total = quizQuestions.length;
+  const current = currentQIndex + 1;
+  const pct = (currentQIndex / total) * 100;
+
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('q-num').textContent = `Question ${current} of ${total}`;
+
+  const feedback = document.getElementById('feedback-box');
+  feedback.className = 'feedback-box';
+  feedback.textContent = '';
+
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.className = 'next-btn';
+  nextBtn.textContent = currentQIndex === quizQuestions.length - 1 ? 'See Results →' : 'Next Question →';
+
+  const optsList = document.getElementById('options-list');
+  optsList.innerHTML = '';
+
+  const qType = q.type || 'mc';
+  const typeMeta = { mc: ['🔘','Multiple Choice'], fitb: ['✏️','Fill in the Blank'], id: ['🏷️','Identification'] };
+  const [tIcon, tLabel] = typeMeta[qType] || typeMeta.mc;
+
+  const qText = document.getElementById('q-text');
+  qText.innerHTML = `<span class="type-badge">${tIcon} ${tLabel}</span><br>${q.q}`;
+
+  if (qType === 'mc') {
+    const letters = ['A', 'B', 'C', 'D'];
+    q.o.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${opt}</span>`;
+      btn.onclick = () => selectMC(i, q.a, btn);
+      optsList.appendChild(btn);
+    });
+  } else {
+    const wrap = document.createElement('div');
+    wrap.className = 'fitb-wrap';
+    const row = document.createElement('div');
+    row.className = 'fitb-input-row';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'fitb-input';
+    input.id = 'fitb-input';
+    input.placeholder = qType === 'fitb' ? 'Type your answer here...' : 'Identify the term...';
+    input.autocomplete = 'off';
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') submitText(); });
+    const submitBtn = document.createElement('button');
+    submitBtn.className = 'fitb-submit';
+    submitBtn.textContent = 'Submit';
+    submitBtn.onclick = submitText;
+    row.appendChild(input);
+    row.appendChild(submitBtn);
+    wrap.appendChild(row);
+    if (q.hint) {
+      const hint = document.createElement('div');
+      hint.className = 'fitb-hint';
+      hint.textContent = '💡 Hint: ' + q.hint;
+      wrap.appendChild(hint);
+    }
+    optsList.appendChild(wrap);
+    setTimeout(() => input.focus(), 100);
+  }
+}
+
+function selectMC(chosen, correct, clickedBtn) {
+  if (answered) return;
+  answered = true;
+  const buttons = document.querySelectorAll('.option-btn');
+  buttons.forEach(b => b.disabled = true);
+  const feedback = document.getElementById('feedback-box');
+  if (chosen === correct) {
+    score++;
+    clickedBtn.classList.add('correct');
+    feedback.textContent = '✓ Correct!';
+    feedback.className = 'feedback-box correct show';
+    userAnswers.push({ chosen, correct, isCorrect: true, userText: null });
+  } else {
+    clickedBtn.classList.add('wrong');
+    buttons[correct].classList.add('correct');
+    const correctText = quizQuestions[currentQIndex].o[correct];
+    feedback.textContent = `✗ Incorrect. The correct answer is: ${correctText}`;
+    feedback.className = 'feedback-box wrong show';
+    userAnswers.push({ chosen, correct, isCorrect: false, userText: null });
+  }
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function submitText() {
+  if (answered) return;
+  const input = document.getElementById('fitb-input');
+  if (!input) return;
+  const userVal = input.value.trim();
+  if (!userVal) return;
+  answered = true;
+  input.disabled = true;
+  const submitBtn = input.parentElement.querySelector('.fitb-submit');
+  if (submitBtn) submitBtn.disabled = true;
+
+  const q = quizQuestions[currentQIndex];
+  const correct = q.a;
+  const isCorrect = userVal.toLowerCase() === correct.toLowerCase();
+
+  const feedback = document.getElementById('feedback-box');
+  if (isCorrect) {
+    score++;
+    input.classList.add('correct-input');
+    feedback.textContent = '✓ Correct!';
+    feedback.className = 'feedback-box correct show';
+  } else {
+    input.classList.add('wrong-input');
+    feedback.textContent = `✗ Incorrect. The correct answer is: ${correct}`;
+    feedback.className = 'feedback-box wrong show';
+  }
+  userAnswers.push({ chosen: -1, correct: -1, isCorrect, userText: userVal, correctText: correct });
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQuestion() {
+  currentQIndex++;
+  if (currentQIndex >= quizQuestions.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+function exitQuiz() {
+  if (currentSubject) selectSubject(currentSubject);
+  else goHome();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RESULTS
+// ═══════════════════════════════════════════════════════════════
+function showResults() {
+  const total = quizQuestions.length;
+  const pct = Math.round((score / total) * 100);
+  const wrong = total - score;
+
+  let icon, title, color;
+  if (pct >= 90) { icon = '🏆'; title = 'Excellent!'; color = '#f7c948'; }
+  else if (pct >= 75) { icon = '🎯'; title = 'Great Job!'; color = '#22c55e'; }
+  else if (pct >= 60) { icon = '📚'; title = 'Keep Studying!'; color = '#00c896'; }
+  else { icon = '💪'; title = 'Practice More!'; color = '#ef4444'; }
+
+  document.getElementById('results-icon').textContent = icon;
+  document.getElementById('results-title').textContent = title;
+  document.getElementById('results-sub').textContent = `You scored ${score} out of ${total} questions`;
+  document.getElementById('score-num').textContent = pct + '%';
+  document.getElementById('r-correct').textContent = score;
+  document.getElementById('r-wrong').textContent = wrong;
+  document.getElementById('r-total').textContent = total;
+
+  const ring = document.getElementById('score-ring');
+  ring.style.setProperty('--ring-color', color);
+  ring.style.setProperty('--pct', pct + '%');
+
+  // Retry Wrong — only enabled after finishing the quiz (shown on results screen)
+  const retryWrongBtn = document.getElementById('btn-retry-wrong');
+  const wrongCount = userAnswers.filter(a => !a.isCorrect).length;
+  retryWrongBtn.disabled = wrongCount === 0;
+  retryWrongBtn.textContent = wrongCount > 0 ? `🎯 Retry Wrong Only (${wrongCount})` : '🎯 No Wrong Answers!';
+
+  showScreen('results');
+}
+
+function retryQuiz() {
+  quizQuestions = shuffle(quizQuestions);
+  currentQIndex = 0;
+  score = 0;
+  userAnswers = [];
+  answered = false;
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function retryWrongOnly() {
+  const wrongQs = quizQuestions.filter((_, i) => userAnswers[i] && !userAnswers[i].isCorrect);
+  if (wrongQs.length === 0) return;
+  quizQuestions = shuffle(wrongQs);
+  currentQIndex = 0;
+  score = 0;
+  userAnswers = [];
+  answered = false;
+  showScreen('quiz');
+  renderQuestion();
+}
+
+function showReview() {
+  const sub = document.getElementById('review-sub');
+  sub.textContent = `${score} / ${quizQuestions.length} correct · Review all questions below`;
+
+  const list = document.getElementById('review-list');
+  list.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  const typeMeta = { mc: '🔘 MC', fitb: '✏️ Fill-in-Blank', id: '🏷️ Identification' };
+
+  quizQuestions.forEach((q, i) => {
+    const ua = userAnswers[i];
+    if (!ua) return;
+    const isCorrect = ua.isCorrect;
+    const qType = q.type || 'mc';
+
+    const item = document.createElement('div');
+    item.className = 'review-item';
+
+    if (qType === 'mc') {
+      item.innerHTML = `
+        <span class="review-badge ${isCorrect ? 'correct' : 'wrong'}">${isCorrect ? '✓ Correct' : '✗ Wrong'} · ${typeMeta[qType]||'MC'}</span>
+        <div class="review-q">${i+1}. ${q.q}</div>
+        <div class="review-options">
+          ${q.o.map((opt, oi) => {
+            let cls = 'review-opt';
+            if (oi === ua.correct) cls += ' correct-ans';
+            else if (oi === ua.chosen && !isCorrect) cls += ' user-wrong';
+            return `<div class="${cls}">${letters[oi]}. ${opt}</div>`;
+          }).join('')}
+        </div>
+      `;
+    } else {
+      item.innerHTML = `
+        <span class="review-badge ${isCorrect ? 'correct' : 'wrong'}">${isCorrect ? '✓ Correct' : '✗ Wrong'} · ${typeMeta[qType]||''}</span>
+        <div class="review-q">${i+1}. ${q.q}</div>
+        <div class="review-options">
+          <div class="review-opt ${!isCorrect ? 'user-wrong' : 'correct-ans'}">Your answer: ${ua.userText || '—'}</div>
+          ${!isCorrect ? `<div class="review-opt correct-ans">✓ Correct answer: ${q.a}</div>` : ''}
+        </div>
+      `;
+    }
+    list.appendChild(item);
+  });
+
+  showScreen('review');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════════════════
+initHome();
+</script>
+</body>
+</html>
